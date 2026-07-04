@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Texas Hold'em — Solo Trainer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-settings" class="topbar-btn" data-i18n-aria="topbar.settings" data-i18n-title="topbar.settings">
+          <span class="icon">⚙</span><span class="label" data-i18n="topbar.settings">Settings</span>
+        </button>
+        <div class="topbar-info">
+          <span class="topbar-info-label" data-i18n="topbar.hand">Hand</span>
+          <span id="hand-count" class="topbar-info-value">0</span>
+        </div>
+        <div class="topbar-info">
+          <span class="topbar-info-label" data-i18n="topbar.blinds">Blinds</span>
+          <span id="blind-display" class="topbar-info-value">10/20</span>
+        </div>
+        <div class="topbar-info difficulty-block" data-i18n-title="topbar.difficulty">
+          <span class="topbar-info-label" data-i18n="topbar.difficulty">Difficulty</span>
+          <div class="difficulty-meter" id="difficulty-meter">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-center">
+        <div class="game-title" data-i18n="topbar.title">Texas Hold'em</div>
+        <div class="subtitle" data-i18n="topbar.subtitle">Solo Trainer · EV-loss graded</div>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-hud-toggle" class="topbar-btn" data-i18n-aria="topbar.hud" data-i18n-title="topbar.hud">
+          <span class="icon">▦</span><span class="label" data-i18n="topbar.hud">HUD</span>
+        </button>
+        <button id="btn-log" class="topbar-btn" data-i18n-aria="topbar.log" data-i18n-title="topbar.log">
+          <span class="icon">≡</span><span class="label" data-i18n="topbar.log">Log</span>
+        </button>
+        <button id="btn-history" class="topbar-btn" data-i18n-aria="topbar.history" data-i18n-title="topbar.history">
+          <span class="icon">↶</span><span class="label" data-i18n="topbar.history">History</span>
+        </button>
+        <button id="btn-dashboard" class="topbar-btn" data-i18n-aria="topbar.stats" data-i18n-title="topbar.stats">
+          <span class="icon">▣</span><span class="label" data-i18n="topbar.stats">Stats</span>
+        </button>
+        <button id="btn-deal" class="topbar-btn primary" data-i18n-aria="topbar.deal" data-i18n-title="topbar.deal">
+          <span class="icon">▶</span><span class="label" data-i18n="topbar.deal">Deal</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main table -->
+    <main class="table">
+      <!-- AI seats -->
+      <section class="seats ai-seats" id="ai-seats" data-i18n-aria="table.opponents"></section>
+
+      <!-- Community cards area -->
+      <section class="community-area" data-i18n-aria="table.community">
+        <div class="community-frame" id="community-frame">
+          <div class="community-glow" id="community-glow"></div>
+          <div class="pot-hero">
+            <span class="pot-hero-label" data-i18n="table.pot">Pot</span>
+            <span class="pot-hero-amount" id="pot-amount">0</span>
+          </div>
+          <div class="phase-indicator" id="phase-indicator" data-i18n="table.phase.idle">Press Deal to start</div>
+          <div class="community-cards" id="community-cards">
+            <div class="card-slot"></div>
+            <div class="card-slot"></div>
+            <div class="card-slot"></div>
+            <div class="card-slot"></div>
+            <div class="card-slot"></div>
+          </div>
+          <div class="thinking-indicator" id="thinking-indicator" hidden>
+            <span class="dots"><span>.</span><span>.</span><span>.</span></span>
+            <span class="thinking-text" data-i18n="table.thinking">AI thinking</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Hero seat -->
+      <section class="human-seat" id="human-seat" data-i18n-aria="table.your_seat">
+        <div class="your-turn-badge" id="your-turn-badge" hidden>
+          <span class="your-turn-dot"></span>
+          <span class="your-turn-text" data-i18n="table.your_turn">Your turn</span>
+        </div>
+        <div class="seat-card">
+          <div class="seat-header">
+            <div class="seat-name" data-i18n="table.you">You</div>
+            <div class="seat-position" id="hero-position"></div>
+            <div class="seat-hud-inline" id="hero-hud-inline"></div>
+          </div>
+          <div class="seat-hand" id="human-hand"></div>
+          <div class="hand-label" id="human-hand-label" hidden></div>
+          <div class="seat-stack">
+            <span class="chip-icon">●</span>
+            <span class="stack-amount" id="human-stack">1000</span>
+          </div>
+          <div class="seat-bet" id="human-bet"></div>
+        </div>
+      </section>
+
+      <!-- Status strip: difficulty + decision accuracy -->
+      <div class="status-strip" id="status-strip">
+        <span class="status-item">
+          <span class="status-label" data-i18n="status.difficulty">Difficulty</span>
+          <span class="status-dots" id="status-difficulty-dots">●●●○○</span>
+        </span>
+        <span class="status-divider"></span>
+        <span class="status-item">
+          <span class="status-label" data-i18n="status.accuracy">Decision Accuracy</span>
+          <span class="status-value" id="status-accuracy">—</span>
+          <span class="status-meta" id="status-accuracy-meta"></span>
+        </span>
+      </div>
+
+      <!-- Context hint -->
+      <div class="context-hint" id="context-hint" hidden></div>
+
+      <!-- Action bar -->
+      <div class="action-bar" id="action-bar">
+        <button class="action-btn fold-btn" id="btn-fold" disabled data-i18n="action.fold">Fold</button>
+        <button class="action-btn call-btn" id="btn-call" disabled data-i18n="action.check">Check</button>
+        <span class="pot-odds" id="pot-odds" hidden></span>
+        <div class="raise-control">
+          <button class="action-btn raise-btn" id="btn-raise" disabled data-i18n="action.raise">Raise</button>
+          <div class="raise-slider-wrap">
+            <input type="range" id="raise-slider" class="raise-slider" min="0" max="1000" value="40" />
+            <div class="raise-slider-notches" aria-hidden="true"></div>
+          </div>
+          <div class="raise-display">
+            <span class="raise-label" data-i18n="action.raise_to">Raise to</span>
+            <span class="raise-amount" id="raise-amount">40</span>
+          </div>
+          <div class="raise-quick">
+            <button class="quick-btn" data-frac="0.33" data-i18n="action.preset.third">⅓ Pot</button>
+            <button class="quick-btn" data-frac="0.5" data-i18n="action.preset.half">½ Pot</button>
+            <button class="quick-btn" data-frac="1" data-i18n="action.preset.pot">Pot</button>
+            <button class="quick-btn" data-frac="1.25" data-i18n="action.preset.pot125">1.25× Pot</button>
+          </div>
+        </div>
+        <button class="action-btn allin-btn" id="btn-allin" disabled data-i18n="action.allin">All In</button>
+      </div>
+    </main>
+
+    <!-- Decision log drawer -->
+    <aside class="log-drawer" id="log-drawer" hidden>
+      <div class="drawer-header">
+        <h3 data-i18n="drawer.decision_log">Decision Log</h3>
+        <button class="close-btn" id="btn-close-log">×</button>
+      </div>
+      <div class="drawer-body" id="log-body">
+        <div class="log-empty" data-i18n="drawer.log_empty">No decisions graded yet. Play a hand to start your EV-loss log.</div>
+      </div>
+    </aside>
+
+    <!-- Hand history / replayer -->
+    <aside class="history-drawer" id="history-drawer" hidden>
+      <div class="drawer-header">
+        <h3 data-i18n="drawer.hand_history">Hand History</h3>
+        <button class="close-btn" id="btn-close-history">×</button>
+      </div>
+      <div class="drawer-body" id="history-list">
+        <div class="log-empty" data-i18n="drawer.history_empty">No hands played yet.</div>
+      </div>
+    </aside>
+
+    <!-- Replayer modal -->
+    <div class="modal-overlay" id="replayer-modal" hidden>
+      <div class="modal replayer-modal">
+        <div class="modal-header">
+          <h2 id="replayer-title" data-i18n="replayer.title">Hand Replayer</h2>
+          <button class="modal-close" id="btn-close-replayer" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body replayer-body">
+          <div class="replayer-controls">
+            <button class="replay-btn" id="btn-replay-prev" data-i18n="replayer.prev">◀ Prev</button>
+            <button class="replay-btn primary" id="btn-replay-next" data-i18n="replayer.next">Next ▶</button>
+            <span class="replayer-step-label" id="replayer-step-label">—</span>
+          </div>
+          <div class="replayer-board">
+            <div class="replayer-players" id="replayer-players"></div>
+            <div class="replayer-community" id="replayer-community"></div>
+            <div class="replayer-pot" id="replayer-pot"></div>
+            <div class="replayer-action-line" id="replayer-action-line"></div>
+            <div class="replayer-evdelta" id="replayer-evdelta"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Session dashboard modal -->
+    <div class="modal-overlay" id="dashboard-modal" hidden>
+      <div class="modal dashboard-modal">
+        <div class="modal-header">
+          <h2 data-i18n="dash.title">Session Dashboard</h2>
+          <button class="modal-close" id="btn-close-dashboard" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body dashboard-body" id="dashboard-body"></div>
+        <div class="modal-actions">
+          <button class="modal-btn" id="btn-close-dashboard-2" data-i18n="dash.close">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings modal -->
+    <div class="modal-overlay" id="settings-modal" hidden>
+      <div class="modal">
+        <div class="modal-header">
+          <h2 data-i18n="settings.title">Settings</h2>
+          <button class="modal-close" id="btn-close-settings" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="setting-row">
+            <label data-i18n="settings.language">Language</label>
+            <div class="toggle-group" id="lang-group">
+              <button class="toggle-btn" data-lang="en">English</button>
+              <button class="toggle-btn" data-lang="zh-CN">简体中文</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label data-i18n="settings.ai_opponents">AI opponents (1-4)</label>
+            <div class="toggle-group" id="ai-count-group">
+              <button class="toggle-btn" data-count="1">1</button>
+              <button class="toggle-btn" data-count="2">2</button>
+              <button class="toggle-btn active" data-count="3">3</button>
+              <button class="toggle-btn" data-count="4">4</button>
+            </div>
+          </div>
+          <div class="setting-row" id="archetype-row">
+            <label data-i18n="settings.archetype">Per-seat archetype</label>
+            <div class="archetype-pickers" id="archetype-pickers"></div>
+          </div>
+          <div class="setting-row">
+            <label data-i18n="settings.starting_chips">Starting chips</label>
+            <select id="setting-chips">
+              <option value="500">500</option>
+              <option value="1000" selected>1000</option>
+              <option value="2000">2000</option>
+              <option value="5000">5000</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label data-i18n="settings.starting_blinds">Starting blinds</label>
+            <select id="setting-blinds">
+              <option value="5/10">5/10</option>
+              <option value="10/20" selected>10/20</option>
+              <option value="25/50">25/50</option>
+              <option value="50/100">50/100</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label data-i18n="settings.motion">Motion</label>
+            <div class="toggle-group" id="anim-speed-group">
+              <button class="toggle-btn" data-speed="off" data-i18n="settings.motion.off">Off</button>
+              <button class="toggle-btn active" data-speed="reduced" data-i18n="settings.motion.reduced">Reduced</button>
+              <button class="toggle-btn" data-speed="full" data-i18n="settings.motion.full">Full</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label data-i18n="settings.audio_action">Audio — Action (cards, chips, buttons)</label>
+            <input type="range" id="setting-vol-action" class="raise-slider" min="0" max="1" step="0.05" value="0.6" />
+          </div>
+          <div class="setting-row">
+            <label data-i18n="settings.audio_state">Audio — State (win, round-end, difficulty)</label>
+            <input type="range" id="setting-vol-state" class="raise-slider" min="0" max="1" step="0.05" value="0.6" />
+          </div>
+          <div class="setting-row">
+            <label data-i18n="settings.audio_ambient">Audio — Ambient (table hum, off by default)</label>
+            <input type="range" id="setting-vol-ambient" class="raise-slider" min="0" max="1" step="0.05" value="0" />
+          </div>
+          <div class="setting-row">
+            <label data-i18n="settings.show_cards">Reveal AI cards at showdown</label>
+            <div class="toggle-group" id="show-cards-group">
+              <button class="toggle-btn active" data-show="on" data-i18n="settings.on">On</button>
+              <button class="toggle-btn" data-show="off" data-i18n="settings.off">Off</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="modal-btn primary" id="btn-apply-settings" data-i18n="settings.apply">Apply &amp; New Game</button>
+          <button class="modal-btn" id="btn-cancel-settings" data-i18n="settings.cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resume modal -->
+    <div class="modal-overlay" id="resume-modal" hidden>
+      <div class="modal">
+        <h2 data-i18n="resume.title">Welcome Back</h2>
+        <p id="resume-text" data-i18n="resume.text">A saved session was found. Resume or start fresh?</p>
+        <div class="modal-actions">
+          <button class="modal-btn primary" id="btn-resume" data-i18n="resume.resume">Resume</button>
+          <button class="modal-btn" id="btn-fresh" data-i18n="resume.fresh">New Game</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Showdown banner -->
+    <div class="showdown-banner" id="showdown-banner" hidden>
+      <div class="banner-text" id="banner-text"></div>
+    </div>
+
+    <!-- Game over modal -->
+    <div class="modal-overlay" id="game-over-modal" hidden>
+      <div class="modal game-over-modal-lg">
+        <h2 id="game-over-title" data-i18n="gameover.lose">Game Over</h2>
+        <div class="game-over-stats" id="game-over-stats"></div>
+        <div class="modal-actions">
+          <button class="modal-btn primary" id="btn-play-again" data-i18n="gameover.play_again">Play Again</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm all-in modal (raise ≥ 50% of stack or explicit all-in) -->
+    <div class="modal-overlay" id="confirm-allin-modal" hidden>
+      <div class="modal confirm-allin-modal">
+        <h2 data-i18n="confirm.title">Confirm All-In</h2>
+        <p id="confirm-allin-prompt"></p>
+        <div class="confirm-amount" id="confirm-allin-amount"></div>
+        <div class="modal-actions">
+          <button class="modal-btn primary" id="btn-confirm-allin" data-i18n="confirm.confirm">Confirm All-In</button>
+          <button class="modal-btn" id="btn-cancel-allin" data-i18n="confirm.cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast container -->
+    <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+  </div>
+
+  <!-- Spec deliverable order: evaluator → game → ai → trainer → feel → i18n → inline controller.
+       feel.js is pure presentation (audio + motion); no game logic. -->
+  <script src="evaluator.js"></script>
+  <script src="game.js"></script>
+  <script src="ai.js"></script>
+  <script src="trainer.js"></script>
+  <script src="feel.js"></script>
+  <script src="i18n.js"></script>
+  <script>
+    /* ============================================================
+     * Inline controller — wires DOM to modules.
+     * Spec section 11: dark casino noir UI, all events, animations.
+     * ============================================================ */
+    (function () {
+      'use strict';
+
+      const E = window.TexasHoldemEvaluator;
+      const G = window.TexasHoldemGame;
+      const AI = window.TexasHoldemAI;
+      const T = window.TexasHoldemTrainer;
+      const I18n = window.TexasHoldemI18n;
+
+      const STORAGE_KEY = 'txhm_state';
+      const SETTINGS_KEY = 'txhm_settings';
+
+      let state = null;
+      let settings = loadSettings();
+      let hudVisible = true;
+      let aiTurnTimer = null;
+      let pendingRaiseAmount = 40;
+      let lastHeroDecisionGrade = null;
+      let lastCommunityCount = 0;
+      let heroBustedToastShown = false;
+
+      // ============================================================
+      // Settings
+      // ============================================================
+      function defaultSettings() {
+        return {
+          numAI: 3,
+          archetypes: [null, null, null],   // null = random per seat
+          startingChips: 1000,
+          startingBlinds: '10/20',
+          animSpeed: 'reduced',             // 'off' | 'reduced' | 'full' (motion tier)
+          showCards: true,
+          lang: I18n ? I18n.getLang() : 'en'
+        };
+      }
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(SETTINGS_KEY);
+          if (!raw) return defaultSettings();
+          return Object.assign(defaultSettings(), JSON.parse(raw));
+        } catch (_) { return defaultSettings(); }
+      }
+
+      function saveSettings() {
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+      }
+
+      function animDelay(baseMs) {
+        if (settings.animSpeed === 'off') return 0;
+        if (settings.animSpeed === 'reduced') return Math.round(baseMs / 2);
+        return baseMs; // 'full'
+      }
+
+      // ---- Game Feel event bus helper ----
+      // Emits a tx:* CustomEvent for feel.js to consume. Pure presentation
+      // channel — never carries game logic, never read by game/ai/trainer.
+      function emit(eventName, detail) {
+        try { window.dispatchEvent(new CustomEvent(eventName, { detail: detail || {} })); } catch (_) {}
+      }
+
+      // ---- Confirm-before-commit (raise ≥ 50% of stack or all-in) ----
+      let pendingAllInAction = null; // { action, amount }
+      function requiresAllInConfirm(action, amount) {
+        const hero = state && state.players[0];
+        if (!hero) return false;
+        if (action === G.ACTION.ALL_IN) return true;
+        if (action === G.ACTION.RAISE) {
+          // amount is totalBet (chips committed this street). Compare the
+          // increment against hero stack to gauge commitment.
+          const committed = Math.max(0, (amount || 0) - hero.currentBet);
+          return committed >= hero.chips * 0.5;
+        }
+        return false;
+      }
+      function showAllInConfirm(action, amount) {
+        pendingAllInAction = { action, amount };
+        const hero = state.players[0];
+        const committed = action === G.ACTION.ALL_IN
+          ? hero.chips
+          : Math.max(0, (amount || 0) - hero.currentBet);
+        const what = action === G.ACTION.ALL_IN
+          ? I18n.t('confirm.entire_stack')
+          : I18n.t('confirm.pct_stack', { pct: Math.round((committed / hero.chips) * 100) });
+        $('confirm-allin-prompt').textContent = I18n.t('confirm.committing', { what: what });
+        $('confirm-allin-amount').textContent = I18n.t('confirm.chips', { n: committed });
+        $('confirm-allin-modal').hidden = false;
+      }
+
+      // ============================================================
+      // State persistence (localStorage v2 schema, spec section 12)
+      // ============================================================
+      function saveState() {
+        if (!state) return;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(G.serialize(state))); } catch (_) {}
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const obj = JSON.parse(raw);
+          if (obj.version !== 2) return null;
+          return G.deserialize(obj);
+        } catch (_) { return null; }
+      }
+
+      // ============================================================
+      // DOM helpers
+      // ============================================================
+      const $ = (id) => document.getElementById(id);
+
+      function clearChildren(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+      function makeCardEl(cardStr, faceDown) {
+        const el = document.createElement('div');
+        el.className = 'card' + (faceDown ? ' face-down' : '');
+        if (!faceDown && cardStr) {
+          const r = cardStr[0], s = cardStr[1];
+          const isRed = s === 'h' || s === 'd';
+          if (isRed) el.classList.add('red');
+          el.innerHTML = '<span class="card-rank">' + r + '</span><span class="card-suit">' + suitGlyph(s) + '</span>';
+        }
+        return el;
+      }
+
+      function suitGlyph(s) {
+        return { h: '♥', d: '♦', c: '♣', s: '♠' }[s] || '';
+      }
+
+      function toast(msg, kind) {
+        const t = document.createElement('div');
+        t.className = 'toast' + (kind ? ' ' + kind : '');
+        t.textContent = msg;
+        $('toast-stack').appendChild(t);
+        setTimeout(() => t.classList.add('fade'), 1600);
+        setTimeout(() => { if (t.parentNode) t.parentNode.removeChild(t); }, 2200);
+      }
+
+      // ============================================================
+      // Rendering
+      // ============================================================
+      function render() {
+        if (!state) return;
+        renderTopbar();
+        renderSeats();
+        renderCommunity();
+        renderHero();
+        renderActionBar();
+        renderStatusStrip();
+        saveState();
+      }
+
+      function renderTopbar() {
+        $('hand-count').textContent = state.handCount;
+        const blinds = G.currentBlinds(state);
+        $('blind-display').textContent = blinds.small + '/' + blinds.big;
+        const dots = $('difficulty-meter').children;
+        const filled = Math.round(state.difficulty * 5);
+        for (let i = 0; i < 5; i++) {
+          dots[i].classList.toggle('filled', i < filled);
+        }
+      }
+
+      function renderSeats() {
+        const container = $('ai-seats');
+        clearChildren(container);
+        const aiPlayers = state.players.filter(p => p.isAI);
+        for (const p of aiPlayers) {
+          const seat = document.createElement('div');
+          seat.className = 'seat ai-seat';
+          if (p.folded) seat.classList.add('folded');
+          if (state.waitingForPlayerId === p.id) seat.classList.add('active');
+          // Game Feel: archetype class drives idle animation (flavor, not tells).
+          if (p.archetype) seat.classList.add('arch-' + p.archetype);
+          seat.dataset.playerId = p.id;
+          seat.dataset.seatId = p.id;
+
+          const header = document.createElement('div');
+          header.className = 'seat-header';
+          header.innerHTML = '<div class="seat-name">' + p.name + '</div>' +
+                             '<div class="seat-position">' + (p.position || '') + '</div>';
+          seat.appendChild(header);
+
+          // Hole cards (face-down unless showdown & showCards enabled)
+          const hand = document.createElement('div');
+          hand.className = 'seat-hand';
+          const reveal = state.phase === G.PHASE.HAND_CLEANUP && state.showdownResults && settings.showCards && !p.folded;
+          for (const c of p.holeCards) {
+            hand.appendChild(makeCardEl(c, !reveal));
+          }
+          seat.appendChild(hand);
+
+          // Stack & bet
+          const stack = document.createElement('div');
+          stack.className = 'seat-stack';
+          stack.innerHTML = '<span class="chip-icon">●</span><span class="stack-amount">' + p.chips + '</span>';
+          seat.appendChild(stack);
+
+          if (p.currentBet > 0) {
+            const bet = document.createElement('div');
+            bet.className = 'seat-bet';
+            bet.textContent = p.currentBet;
+            seat.appendChild(bet);
+          }
+
+          if (p.lastAction) {
+            const action = document.createElement('div');
+            action.className = 'seat-last-action ' + p.lastAction;
+            action.textContent = p.lastAction;
+            seat.appendChild(action);
+          }
+
+          // HUD overlay (spec 9.1)
+          if (hudVisible) {
+            const hud = document.createElement('div');
+            hud.className = 'seat-hud';
+            const line = T.formatHudLine(state.hud[p.id]);
+            hud.innerHTML = '<span class="hud-line">' + line.line + '</span>' +
+                            '<span class="hud-hands">n=' + line.hands + '</span>';
+            // Sample-gated greying
+            if (!line.gates.vpipPfrMet) hud.classList.add('gated-vpip-pfr');
+            if (!line.gates.threeBetMet) hud.classList.add('gated-3bet');
+            if (!line.gates.cbetMet) hud.classList.add('gated-cbet');
+            seat.appendChild(hud);
+          }
+
+          container.appendChild(seat);
+        }
+      }
+
+      function renderCommunity() {
+        const prevCount = lastCommunityCount;
+        const slots = $('community-cards').children;
+        for (let i = 0; i < 5; i++) {
+          const slot = slots[i];
+          const card = state.communityCards[i];
+          if (slot.firstChild) slot.removeChild(slot.firstChild);
+          if (card) {
+            slot.appendChild(makeCardEl(card, false));
+          } else {
+            const empty = document.createElement('div');
+            empty.className = 'card-empty';
+            slot.appendChild(empty);
+          }
+        }
+        $('pot-amount').textContent = G.totalPot(state);
+        const phaseLabel = phaseToLabel(state.phase);
+        $('phase-indicator').textContent = phaseLabel;
+        // Pulse glow on new card
+        if (state.communityCards.length > 0 && settings.animSpeed !== 'off') {
+          const glow = $('community-glow');
+          glow.classList.remove('pulse');
+          void glow.offsetWidth; // force reflow
+          glow.classList.add('pulse');
+        }
+        // Game Feel: emit community-flip when a new card appears.
+        if (state.communityCards.length > prevCount) {
+          for (let i = prevCount; i < state.communityCards.length; i++) {
+            emit('tx:community-flip', { cardIndex: i });
+          }
+        }
+        lastCommunityCount = state.communityCards.length;
+      }
+
+      function phaseToLabel(phase) {
+        const map = {
+          IDLE: 'table.phase.idle',
+          DEAL: 'table.phase.deal',
+          PRE_FLOP_BETTING: 'table.phase.preflop',
+          FLOP_BETTING: 'table.phase.flop',
+          TURN_BETTING: 'table.phase.turn',
+          RIVER_BETTING: 'table.phase.river',
+          SHOWDOWN: 'table.phase.showdown',
+          HAND_CLEANUP: 'table.phase.cleanup',
+          GAME_OVER: 'table.phase.gameover'
+        };
+        return I18n.t(map[phase] || 'table.phase.idle');
+      }
+
+      function renderHero() {
+        const hero = state.players[0];
+        $('hero-position').textContent = hero.position || '';
+        const handEl = $('human-hand');
+        clearChildren(handEl);
+        for (const c of hero.holeCards) {
+          handEl.appendChild(makeCardEl(c, false));
+        }
+        $('human-stack').textContent = hero.chips;
+        $('human-bet').textContent = hero.currentBet > 0 ? hero.currentBet : '';
+
+        // Hero HUD inline (compact)
+        const heroLine = T.formatHudLine(state.hud['hero']);
+        $('hero-hud-inline').textContent = heroLine.hands > 0 ? 'VPIP ' + T.formatPercent(T.computeHudStats(state.hud['hero']).vpip) + ' · PFR ' + T.formatPercent(T.computeHudStats(state.hud['hero']).pfr) : '';
+
+        // Hand label (best 5-card class)
+        if (hero.holeCards.length === 2 && state.communityCards.length >= 3) {
+          const all = hero.holeCards.concat(state.communityCards);
+          const score = E.evaluateBest(all);
+          $('human-hand-label').textContent = E.describeScore(score);
+          $('human-hand-label').hidden = false;
+        } else if (hero.holeCards.length === 2) {
+          $('human-hand-label').textContent = I18n.t('hint.chen_score', { score: AI.chenScore(hero.holeCards) });
+          $('human-hand-label').hidden = false;
+        } else {
+          $('human-hand-label').hidden = true;
+        }
+
+        $('your-turn-badge').hidden = state.waitingForPlayerId !== 'hero';
+      }
+
+      function renderActionBar() {
+        const hero = state.players[0];
+        const isHeroTurn = state.waitingForPlayerId === 'hero';
+        const legal = isHeroTurn ? G.getLegalActions(state, 'hero') : [];
+        const progress = G.getBettingProgress(state, 'hero');
+
+        const foldBtn = $('btn-fold');
+        const callBtn = $('btn-call');
+        const raiseBtn = $('btn-raise');
+        const allinBtn = $('btn-allin');
+        const slider = $('raise-slider');
+
+        foldBtn.disabled = !legal.includes(G.ACTION.FOLD);
+        if (progress.toCall === 0) {
+          callBtn.textContent = I18n.t('action.check');
+          callBtn.disabled = !legal.includes(G.ACTION.CHECK);
+        } else {
+          callBtn.textContent = I18n.t('action.call') + ' ' + progress.toCall;
+          callBtn.disabled = !legal.includes(G.ACTION.CALL);
+        }
+        raiseBtn.disabled = !legal.includes(G.ACTION.RAISE);
+        allinBtn.disabled = !isHeroTurn || hero.chips <= 0;
+
+        // Slider range
+        const minRaise = Math.max(progress.minRaise, progress.currentBet - hero.currentBet + G.currentBlinds(state).big);
+        const maxRaise = hero.chips;
+        if (maxRaise > minRaise) {
+          slider.min = minRaise;
+          slider.max = maxRaise;
+          if (pendingRaiseAmount < minRaise) pendingRaiseAmount = minRaise;
+          if (pendingRaiseAmount > maxRaise) pendingRaiseAmount = maxRaise;
+          slider.value = pendingRaiseAmount;
+          slider.disabled = false;
+        } else {
+          slider.disabled = true;
+        }
+        // Raise amount shown as total bet target
+        const totalBetTarget = hero.currentBet + (parseInt(slider.value, 10) || 0);
+        pendingRaiseAmount = parseInt(slider.value, 10) || 0;
+        $('raise-amount').textContent = totalBetTarget;
+
+        // Pot odds
+        if (progress.toCall > 0) {
+          const odds = progress.toCall / (progress.pot + progress.toCall);
+          $('pot-odds').textContent = I18n.t('action.pot_odds') + ': ' + Math.round(odds * 100) + '%';
+          $('pot-odds').hidden = false;
+        } else {
+          $('pot-odds').hidden = true;
+        }
+
+        // Context hint
+        if (isHeroTurn && hero.holeCards.length === 2) {
+          showContextHint(hero, progress);
+        } else {
+          $('context-hint').hidden = true;
+        }
+      }
+
+      function showContextHint(hero, progress) {
+        const equity = AI.estimateEquity(hero.holeCards, state.communityCards,
+          Math.max(1, state.players.filter(p => !p.folded && !p.isHero).length), 200);
+        const odds = progress.toCall > 0 ? progress.toCall / (progress.pot + progress.toCall) : 0;
+        let advice = '';
+        if (progress.toCall === 0) {
+          advice = equity > 0.6 ? I18n.t('hint.strong_value') : I18n.t('hint.weak_check');
+        } else if (equity > odds + 0.1) {
+          advice = I18n.t('hint.equity_good');
+        } else {
+          advice = I18n.t('hint.equity_bad');
+        }
+        $('context-hint').textContent = I18n.t('hint.equity_prefix', { pct: Math.round(equity * 100) }) + ' · ' + advice;
+        $('context-hint').hidden = false;
+      }
+
+      function renderStatusStrip() {
+        const filled = Math.round(state.difficulty * 5);
+        let s = '';
+        for (let i = 0; i < 5; i++) s += (i < filled ? '●' : '○');
+        $('status-difficulty-dots').textContent = s;
+
+        // Decision accuracy from rolling evLossHistory
+        const recent = (state.evLossHistory || []).slice(-20);
+        if (recent.length === 0) {
+          $('status-accuracy').textContent = '—';
+          $('status-accuracy-meta').textContent = '';
+        } else {
+          // Accuracy = 1 - normalized bb/100 loss (clip at 100% loss)
+          const avgBb100 = recent.reduce((s, e) => s + (e.bb100 || 0), 0) / recent.length;
+          const accuracy = Math.max(0, 1 - avgBb100 / 100);
+          $('status-accuracy').textContent = Math.round(accuracy * 100) + '%';
+          $('status-accuracy-meta').textContent = '(bb/100 loss: ' + avgBb100.toFixed(1) + ')';
+        }
+      }
+
+      // ============================================================
+      // Game flow
+      // ============================================================
+      function startNewGame() {
+        const cfg = {
+          numAI: settings.numAI,
+          startingChips: settings.startingChips,
+          startingBlinds: parseBlinds(settings.startingBlinds),
+          archetypes: settings.archetypes.slice(0, settings.numAI),
+          heroName: 'You'
+        };
+        state = G.createGame(cfg);
+        heroBustedToastShown = false;
+        // Apply starting blinds level override
+        if (cfg.startingBlinds.small !== 10) {
+          // Override schedule baseline by setting blindLevel 0 schedule entry.
+          // For simplicity, we keep the schedule but adjust hand 0 blinds via currentBlinds.
+          // (Spec allows starting blinds option; we accept the resulting starting point.)
+        }
+        hudVisible = true;
+        saveState();
+        render();
+        toast(I18n.t('toast.new_game'), 'info');
+      }
+
+      function parseBlinds(str) {
+        const [small, big] = str.split('/').map(Number);
+        return { small, big };
+      }
+
+      function dealHand() {
+        if (!state) startNewGame();
+        if (state.phase === G.PHASE.GAME_OVER) {
+          toast(I18n.t('toast.game_over'), 'warn');
+          return;
+        }
+        if (state.phase !== G.PHASE.IDLE && state.phase !== G.PHASE.HAND_CLEANUP) {
+          toast(I18n.t('toast.hand_in_progress'), 'warn');
+          return;
+        }
+        G.dealHand(state);
+        lastCommunityCount = 0;
+        render();
+        // Game Feel: card-dealt flicks, staggered (one event per hole card dealt).
+        // Visual deal-arc animation is in feel.js; audio plays immediately.
+        if (window.TexasHoldemFeel) {
+          const totalCards = state.players.length * 2;
+          for (let i = 0; i < totalCards; i++) {
+            setTimeout(((idx) => () => {
+              emit('tx:card-dealt', { seatId: state.players[Math.floor(idx / 2)].id, faceDown: true });
+            })(i), i * 90);
+          }
+        }
+        // If hero is first to act, wait; otherwise schedule AI
+        scheduleNextActor();
+      }
+
+      function scheduleNextActor() {
+        if (!state || !state.waitingForPlayerId) return;
+        const next = G.getNextToAct(state);
+        if (!next) return;
+        if (next.isHero) return; // wait for human input
+        scheduleAITurn(next);
+      }
+
+      function scheduleAITurn(player) {
+        const delay = AI.thinkDelayMs(state.difficulty);
+        if (delay > 500) $('thinking-indicator').hidden = false;
+        clearTimeout(aiTurnTimer);
+        aiTurnTimer = setTimeout(() => {
+          $('thinking-indicator').hidden = true;
+          executeAITurn(player);
+        }, delay);
+      }
+
+      function executeAITurn(player) {
+        // Defensive guard: if the state has moved on (e.g., waitingForPlayerId
+        // was synced to a different seat by scheduleNextActor), bail and
+        // reschedule from current state. Prevents the "not your turn" infinite
+        // loop when AI is called against a stale player reference.
+        if (state.waitingForPlayerId !== player.id) {
+          scheduleNextActor();
+          return;
+        }
+        const hero = state.players[0];
+        const progress = G.getBettingProgress(state, player.id);
+        const facingRaise = progress.currentBet > player.currentBet;
+        const facing3Bet = facingRaise && state.lastRaiserId && state.lastRaiserId !== player.id && state.hud[player.id]._faced3Bet;
+        const isAggressorPreflop = state.hud[player.id]._openedThisHand;
+
+        const decision = AI.aiDecide({
+          archetype: player.archetype,
+          difficulty: state.difficulty,
+          holeCards: player.holeCards,
+          communityCards: state.communityCards,
+          pot: G.totalPot(state),
+          toCall: progress.toCall,
+          street: streetFromPhase(state.phase),
+          heroHud: state.hud['hero'],
+          activeOpponentCount: Math.max(1, state.players.filter(p => !p.folded && !p.isHero).length),
+          facingRaise,
+          facing3Bet,
+          isAggressorPreflop,
+          position: player.position
+        });
+
+        // Translate decision to game action
+        let action = decision.action;
+        let amount = decision.amount;
+        if (action === 'check' && progress.toCall > 0) action = G.ACTION.CALL; // safety
+        if (action === 'raise') {
+          // amount is total bet target; ensure legal
+          const minRaiseTotal = progress.currentBet + progress.minRaise;
+          const maxRaiseTotal = player.currentBet + player.chips;
+          amount = Math.max(minRaiseTotal, Math.min(amount, maxRaiseTotal));
+          if (amount >= maxRaiseTotal) {
+            // All-in
+            action = G.ACTION.ALL_IN;
+            amount = player.chips;
+          } else {
+            action = G.ACTION.RAISE;
+          }
+        }
+        if (action === 'call' && progress.toCall === 0) action = G.ACTION.CHECK;
+
+        const result = G.applyAction(state, player.id, action, amount);
+        if (!result.ok) {
+          console.warn('AI action failed:', result.error, '— falling back to fold');
+          // Fallback: fold. If fold also fails (e.g., free check), force-check
+          // so the turn passes instead of wedging the AI loop.
+          const fb = G.applyAction(state, player.id, G.ACTION.FOLD, 0);
+          if (!fb.ok) {
+            const progress2 = G.getBettingProgress(state, player.id);
+            if (progress2.toCall === 0) G.applyAction(state, player.id, G.ACTION.CHECK, 0);
+          }
+        }
+        render();
+        // Continue
+        if (state.phase === G.PHASE.HAND_CLEANUP || state.phase === G.PHASE.GAME_OVER) {
+          handleHandEnd();
+          return;
+        }
+        scheduleNextActor();
+      }
+
+      function streetFromPhase(phase) {
+        if (phase === G.PHASE.PRE_FLOP_BETTING) return 'preflop';
+        if (phase === G.PHASE.FLOP_BETTING) return 'flop';
+        if (phase === G.PHASE.TURN_BETTING) return 'turn';
+        if (phase === G.PHASE.RIVER_BETTING) return 'river';
+        return 'other';
+      }
+
+      function heroAction(action, amount) {
+        if (!state || state.waitingForPlayerId !== 'hero') return;
+        // Confirm-before-commit: raise ≥ 50% of stack or all-in needs second tap.
+        if (requiresAllInConfirm(action, amount) && !pendingAllInAction) {
+          showAllInConfirm(action, amount);
+          return;
+        }
+        pendingAllInAction = null;
+        // Game Feel: button-press audio (one distinct tone per action type).
+        emit('tx:button-press', { action: action });
+        const hero = state.players[0];
+        const progress = G.getBettingProgress(state, 'hero');
+
+        // Grade the decision BEFORE applying it (uses pre-action state)
+        const grade = T.gradeDecision({
+          heroCards: hero.holeCards,
+          communityCards: state.communityCards.slice(),
+          pot: G.totalPot(state),
+          toCall: progress.toCall,
+          action: action,
+          amount: amount || 0,
+          activeOpponentCount: Math.max(1, state.players.filter(p => !p.folded && !p.isHero).length),
+          opponents: state.players.filter(p => p.isAI),
+          street: streetFromPhase(state.phase),
+          isAggressorPreflop: state.hud['hero']._openedThisHand,
+          bigBlind: G.currentBlinds(state).big
+        });
+        lastHeroDecisionGrade = grade;
+
+        // Append to decision log
+        T.appendDecisionLog(state, {
+          hand: state.handCount,
+          street: streetFromPhase(state.phase),
+          ts: Date.now(),
+          action: action,
+          amount: amount || 0,
+          pot: G.totalPot(state),
+          toCall: progress.toCall,
+          equity: grade.equity,
+          evLoss: grade.evLoss,
+          evLossBB: grade.evLossBB,
+          bb100: grade.bb100,
+          bestAction: grade.bestAction,
+          heroCards: hero.holeCards.slice(),
+          communityCards: state.communityCards.slice()
+        });
+        appendLogDrawerEntry({
+          hand: state.handCount,
+          street: streetFromPhase(state.phase),
+          action, amount: amount || 0,
+          equity: grade.equity,
+          evLossBB: grade.evLossBB,
+          bestAction: grade.bestAction
+        });
+
+        // Apply the action
+        const result = G.applyAction(state, 'hero', action, amount);
+        if (!result.ok) {
+          toast(I18n.t('toast.cannot', { err: result.error }), 'warn');
+          return;
+        }
+        // Game Feel: chips-to-pot clink when hero commits chips (call/raise/all-in).
+        if (action === G.ACTION.CALL || action === G.ACTION.RAISE || action === G.ACTION.ALL_IN) {
+          const committed = action === G.ACTION.ALL_IN
+            ? hero.chips
+            : Math.max(0, (amount || 0) - hero.currentBet);
+          if (committed > 0) {
+            emit('tx:chips-to-pot', { fromSeat: 'hero', amount: committed, bigBlind: G.currentBlinds(state).big });
+          }
+        }
+        render();
+        if (state.phase === G.PHASE.HAND_CLEANUP || state.phase === G.PHASE.GAME_OVER) {
+          handleHandEnd();
+          return;
+        }
+        scheduleNextActor();
+      }
+
+      function handleHandEnd() {
+        // Showdown banner
+        if (state.showdownResults && state.showdownResults.length > 0) {
+          const r = state.showdownResults[0];
+          const heroWon = r.winners && r.winners.some(w => w.id === 'hero');
+          if (heroWon) {
+            const banner = $('showdown-banner');
+            $('banner-text').textContent = I18n.t('banner.you_won', { n: r.amount });
+            banner.hidden = false;
+            setTimeout(() => { banner.hidden = true; }, 2500);
+          }
+          // Game Feel: showdown audio + motion. Loss path is always neutral;
+          // EV-loss branching is only for the textual badge (handled below
+          // using the existing lastHeroDecisionGrade), never a failure sound.
+          emit('tx:showdown', {
+            heroWon: !!heroWon,
+            evLossBB: lastHeroDecisionGrade ? lastHeroDecisionGrade.evLossBB : 0,
+            potSize: r.amount || 0,
+            bigBlind: G.currentBlinds(state).big
+          });
+        }
+
+        // Update win-rate history
+        const hero = state.players[0];
+        const won = (state.showdownResults || []).some(r => r.winners && r.winners.some(w => w.id === 'hero'));
+        state.winRateHistory.push({ won, ts: Date.now(), hand: state.handCount });
+        if (state.winRateHistory.length > 100) state.winRateHistory = state.winRateHistory.slice(-100);
+
+        // Update difficulty every 5 hands
+        if (state.handCount % 5 === 0) {
+          const prevDiff = state.difficulty;
+          const newDiff = AI.updateDifficulty(state.difficulty, state.evLossHistory, state.winRateHistory);
+          state.difficulty = newDiff;
+          // Game Feel: difficulty-change (chime only on upgrade; silent on downgrade).
+          if (Math.round(newDiff * 5) !== Math.round(prevDiff * 5)) {
+            emit('tx:difficulty-change', {
+              from: Math.round(prevDiff * 5),
+              to: Math.round(newDiff * 5)
+            });
+          }
+        }
+
+        G.endHand(state);
+
+        // Hero-just-busted detection: endHand appends to bustedOrder, so if
+        // hero is now in the list AND we haven't shown the toast yet, this is
+        // the moment hero hit 0 chips. Show a one-shot toast; the tournament
+        // continues (AI vs AI) until only one player has chips.
+        if (!heroBustedToastShown) {
+          const heroBusted = (state.bustedOrder || []).some(b => b.id === 'hero');
+          if (heroBusted && state.phase !== G.PHASE.GAME_OVER) {
+            toast(I18n.t('toast.hero_busted'), 'warn');
+            heroBustedToastShown = true;
+          }
+        }
+
+        render();
+        if (state.phase === G.PHASE.GAME_OVER) {
+          showGameOver();
+        }
+      }
+
+      function showGameOver() {
+        const modal = $('game-over-modal');
+        const playersWithChips = state.players.filter(p => p.chips > 0);
+        const winner = playersWithChips[0];
+        $('game-over-title').textContent = winner && winner.isHero
+          ? I18n.t('gameover.win')
+          : I18n.t('gameover.lose');
+        const stats = $('game-over-stats');
+        clearChildren(stats);
+
+        // Build full ranking: winner is 1st, then bustedOrder reversed (last-busted = 2nd, etc.)
+        const ranking = [];
+        if (winner) {
+          ranking.push({ player: winner, rank: 1, bustedAtHand: null });
+        }
+        const bustedReversed = (state.bustedOrder || []).slice().reverse();
+        for (let i = 0; i < bustedReversed.length; i++) {
+          ranking.push({
+            player: bustedReversed[i],
+            rank: i + 2,
+            bustedAtHand: bustedReversed[i].handNumber
+          });
+        }
+
+        // Rankings board
+        const rankLabelKeys = ['rank.1st', 'rank.2nd', 'rank.3rd', 'rank.4th', 'rank.5th', 'rank.6th'];
+        const board = document.createElement('div');
+        board.className = 'rankings-board';
+        for (const r of ranking) {
+          const row = document.createElement('div');
+          row.className = 'ranking-row rank-' + r.rank + (r.player.isHero ? ' hero' : '');
+          const rankKey = rankLabelKeys[r.rank - 1] || ('rank.' + r.rank + 'th');
+          const rankText = I18n.t(rankKey);
+          const chipsText = r.player.chips !== undefined && r.player.chips > 0
+            ? I18n.t('gameover.chips_unit', { n: r.player.chips })
+            : (r.bustedAtHand ? I18n.t('gameover.busted_at', { n: r.bustedAtHand }) : '');
+          row.innerHTML =
+            '<span class="rank-cell rank-num">' + rankText + '</span>' +
+            '<span class="rank-cell rank-name">' + (r.player.name) + '</span>' +
+            '<span class="rank-cell rank-meta">' + chipsText + '</span>';
+          board.appendChild(row);
+        }
+        stats.appendChild(board);
+
+        // Summary stats
+        const summary = document.createElement('div');
+        summary.className = 'gameover-summary';
+        const summaryLines = [
+          I18n.t('gameover.hands_played', { n: state.handCount }),
+          I18n.t('gameover.final_difficulty', { pct: Math.round(state.difficulty * 100) }),
+          I18n.t('gameover.decisions_logged', { n: (state.decisionLog || []).length })
+        ];
+        for (const l of summaryLines) {
+          const p = document.createElement('p');
+          p.textContent = l;
+          summary.appendChild(p);
+        }
+        stats.appendChild(summary);
+        modal.hidden = false;
+      }
+
+      // ============================================================
+      // Decision log drawer
+      // ============================================================
+      function appendLogDrawerEntry(entry) {
+        const body = $('log-body');
+        // Clear empty placeholder
+        const empty = body.querySelector('.log-empty');
+        if (empty) empty.remove();
+
+        const row = document.createElement('div');
+        row.className = 'log-row';
+        const bb = entry.evLossBB || 0;
+        let severity = 'low';
+        if (bb > 1.5) severity = 'high';
+        else if (bb > 0.5) severity = 'med';
+        row.classList.add('severity-' + severity);
+        row.innerHTML =
+          '<span class="log-hand">#' + entry.hand + '</span>' +
+          '<span class="log-street">' + entry.street + '</span>' +
+          '<span class="log-action">' + entry.action + (entry.amount ? ' ' + entry.amount : '') + '</span>' +
+          '<span class="log-equity">' + Math.round(entry.equity * 100) + '%</span>' +
+          '<span class="log-evloss">' + bb.toFixed(2) + ' bb</span>' +
+          '<span class="log-best">best: ' + entry.bestAction + '</span>';
+        body.insertBefore(row, body.firstChild);
+        // Cap rows in DOM
+        while (body.children.length > 100) body.removeChild(body.lastChild);
+      }
+
+      function rebuildLogDrawer() {
+        const body = $('log-body');
+        clearChildren(body);
+        const log = state.decisionLog || [];
+        if (log.length === 0) {
+          body.innerHTML = '<div class="log-empty">No decisions graded yet. Play a hand to start your EV-loss log.</div>';
+          return;
+        }
+        // Reverse-iterate to show latest first
+        for (let i = log.length - 1; i >= 0; i--) {
+          const e = log[i];
+          appendLogDrawerEntry(e);
+        }
+      }
+
+      // ============================================================
+      // Hand history / replayer
+      // ============================================================
+      function rebuildHistoryDrawer() {
+        const list = $('history-list');
+        clearChildren(list);
+        const history = state.handHistory || [];
+        if (history.length === 0) {
+          list.innerHTML = '<div class="log-empty">No hands played yet.</div>';
+          return;
+        }
+        for (let i = history.length - 1; i >= 0; i--) {
+          const h = history[i];
+          const row = document.createElement('div');
+          row.className = 'history-row';
+          row.innerHTML = '<span class="history-hand">#' + h.handNumber + '</span>' +
+                          '<span class="history-ts">' + new Date(h.ts).toLocaleTimeString() + '</span>' +
+                          '<span class="history-pot">Pot ' + (h.showdown && h.showdown[0] ? h.showdown[0].amount : 0) + '</span>';
+          row.addEventListener('click', () => openReplayer(h));
+          list.appendChild(row);
+        }
+      }
+
+      let replayerState = null;
+
+      function openReplayer(handHistoryEntry) {
+        const view = T.buildReplayerView(handHistoryEntry);
+        if (!view) {
+          toast(I18n.t('replayer.title'), 'warn');
+          return;
+        }
+        replayerState = {
+          view: view,
+          step: 0,
+          steps: buildReplayerSteps(handHistoryEntry)
+        };
+        $('replayer-title').textContent = I18n.t('replayer.title_with_hand', { n: handHistoryEntry.handNumber });
+        renderReplayerStep();
+        $('replayer-modal').hidden = false;
+      }
+
+      function buildReplayerSteps(entry) {
+        // Flatten streets into ordered steps
+        const steps = [];
+        for (const street of ['preflop', 'flop', 'turn', 'river', 'showdown']) {
+          const arr = (entry.log || []).filter(e => e.street === street);
+          for (const ev of arr) {
+            steps.push({ street, event: ev });
+          }
+        }
+        return steps;
+      }
+
+      function renderReplayerStep() {
+        if (!replayerState) return;
+        const { view, step, steps } = replayerState;
+        if (step < 0 || step >= steps.length) return;
+        const cur = steps[step];
+        const streetLabel = I18n.t('table.phase.' + (cur.street === 'preflop' ? 'preflop' : cur.street === 'other' ? 'idle' : cur.street)) || cur.street;
+        $('replayer-step-label').textContent = I18n.t('replayer.step', { cur: step + 1, total: steps.length, street: streetLabel });
+
+        // Render players
+        const playersEl = $('replayer-players');
+        clearChildren(playersEl);
+        for (const p of view.players) {
+          const div = document.createElement('div');
+          div.className = 'replayer-player';
+          if (p.folded) div.classList.add('folded');
+          const cardsHtml = (p.holeCards || []).map(c => '<span class="mini-card">' + c + '</span>').join('');
+          div.innerHTML = '<span class="rp-name">' + p.name + '</span>' +
+                          '<span class="rp-cards">' + cardsHtml + '</span>' +
+                          '<span class="rp-stack">' + p.chipsAfter + '</span>' +
+                          '<span class="rp-pos">' + (p.position || '') + '</span>';
+          playersEl.appendChild(div);
+        }
+
+        // Render community cards up to this step
+        const communityEl = $('replayer-community');
+        clearChildren(communityEl);
+        const streetsRevealed = computeStreetsRevealed(steps, step);
+        const cardsToShow = [];
+        if (streetsRevealed.flop) cardsToShow.push(...view.communityCards.slice(0, 3));
+        if (streetsRevealed.turn) cardsToShow.push(view.communityCards[3]);
+        if (streetsRevealed.river) cardsToShow.push(view.communityCards[4]);
+        for (const c of cardsToShow) {
+          const el = document.createElement('span');
+          el.className = 'mini-card';
+          el.textContent = c;
+          communityEl.appendChild(el);
+        }
+
+        // Action line
+        const ev = cur.event;
+        const name = ev.playerId ? playerName(view, ev.playerId) : '';
+        let line = '';
+        if (ev.type === 'deal') line = ev.dealOrder
+          ? I18n.t('replayer.deal_cards', { n: ev.dealOrder.length })
+          : I18n.t('replayer.deal_board');
+        else if (ev.type === 'fold') line = I18n.t('replayer.fold', { name: name });
+        else if (ev.type === 'check') line = I18n.t('replayer.check', { name: name });
+        else if (ev.type === 'call') line = I18n.t('replayer.call', { name: name, amt: ev.amount });
+        else if (ev.type === 'raise') line = I18n.t('replayer.raise', { name: name, amt: ev.totalBet });
+        else if (ev.type === 'allin') line = I18n.t('replayer.allin', { name: name, amt: ev.amount });
+        else if (ev.type === 'result') {
+          const r = ev.results && ev.results[0];
+          line = r
+            ? I18n.t('replayer.showdown', { names: r.winners.map(w => w.name).join(', '), amt: r.amount })
+            : I18n.t('replayer.showdown', { names: '—', amt: 0 });
+        }
+        else line = ev.type || '—';
+        $('replayer-action-line').textContent = line;
+        $('replayer-pot').textContent = I18n.t('replayer.pot', { amt: ev.pot || 0 });
+
+        // EV delta (if hero decision)
+        const heroDec = (state.decisionLog || []).find(d => d.hand === view.handNumber && d.street === cur.street);
+        if (heroDec) {
+          $('replayer-evdelta').textContent = I18n.t('replayer.evdelta', {
+            action: heroDec.action,
+            bb: heroDec.evLossBB.toFixed(2),
+            best: heroDec.bestAction
+          });
+        } else {
+          $('replayer-evdelta').textContent = '';
+        }
+      }
+
+      function computeStreetsRevealed(steps, currentStep) {
+        const revealed = { flop: false, turn: false, river: false };
+        for (let i = 0; i <= currentStep; i++) {
+          const s = steps[i];
+          if (s.street === 'flop') revealed.flop = true;
+          if (s.street === 'turn') { revealed.flop = true; revealed.turn = true; }
+          if (s.street === 'river') { revealed.flop = true; revealed.turn = true; revealed.river = true; }
+        }
+        return revealed;
+      }
+
+      function playerName(view, id) {
+        const p = view.players.find(pl => pl.id === id);
+        return p ? p.name : id;
+      }
+
+      // ============================================================
+      // Session dashboard
+      // ============================================================
+      function openDashboard() {
+        const dash = T.buildDashboard(state);
+        const body = $('dashboard-body');
+        clearChildren(body);
+
+        // Section: EV-loss trend (rolling 10-hand buckets)
+        body.appendChild(makeDashboardSection(I18n.t('dash.evloss_trend'), renderSparkline(
+          dash.evLossTrend.map(b => b.avgBb100),
+          'bb/100'
+        )));
+
+        // Section: by-street breakdown
+        const streetDiv = document.createElement('div');
+        streetDiv.className = 'dash-section';
+        streetDiv.innerHTML = '<h3>' + I18n.t('dash.by_street') + '</h3>';
+        const streetBars = document.createElement('div');
+        streetBars.className = 'dash-bars';
+        const maxStreet = Math.max(0.1, ...Object.values(dash.streetBreakdown).map(s => Math.abs(s.avgBb100)));
+        for (const s of ['preflop', 'flop', 'turn', 'river']) {
+          const v = dash.streetBreakdown[s];
+          const bar = document.createElement('div');
+          bar.className = 'dash-bar-row';
+          const w = Math.abs(v.avgBb100) / maxStreet * 100;
+          bar.innerHTML = '<span class="bar-label">' + I18n.t('table.phase.' + (s === 'preflop' ? 'preflop' : s)) + '</span>' +
+                          '<div class="bar-track"><div class="bar-fill" style="width:' + w + '%"></div></div>' +
+                          '<span class="bar-value">' + v.avgBb100.toFixed(1) + ' (n=' + v.count + ')</span>';
+          streetBars.appendChild(bar);
+        }
+        streetDiv.appendChild(streetBars);
+        body.appendChild(streetDiv);
+
+        // Section: Hero stats
+        const heroDiv = document.createElement('div');
+        heroDiv.className = 'dash-section';
+        heroDiv.innerHTML = '<h3>' + I18n.t('dash.hero_stats') + '</h3>' +
+          '<div class="dash-stats-row">' +
+          '<span>' + I18n.t('dash.vpip') + ' <b>' + T.formatPercent(dash.heroStats.vpip) + '</b></span>' +
+          '<span>' + I18n.t('dash.pfr') + ' <b>' + T.formatPercent(dash.heroStats.pfr) + '</b></span>' +
+          '<span>' + I18n.t('dash.threebet') + ' <b>' + T.formatPercent(dash.heroStats.threeBet) + '</b></span>' +
+          '<span>' + I18n.t('dash.hands') + ' <b>' + dash.heroStats.hands + '</b></span>' +
+          '</div>';
+        body.appendChild(heroDiv);
+
+        // Section: Difficulty trend
+        const diffDiv = document.createElement('div');
+        diffDiv.className = 'dash-section';
+        diffDiv.innerHTML = '<h3>' + I18n.t('dash.difficulty') + '</h3>';
+        const diffBars = document.createElement('div');
+        diffBars.className = 'dash-bars';
+        const dBar = document.createElement('div');
+        dBar.className = 'dash-bar-row';
+        const dWidth = dash.difficultyTrend.length > 0 ? dash.difficultyTrend[0].value * 100 : 0;
+        dBar.innerHTML = '<span class="bar-label">' + I18n.t('dash.current') + '</span>' +
+                         '<div class="bar-track"><div class="bar-fill gold" style="width:' + dWidth + '%"></div></div>' +
+                         '<span class="bar-value">' + (dWidth.toFixed(0)) + '%</span>';
+        diffBars.appendChild(dBar);
+        diffDiv.appendChild(diffBars);
+        body.appendChild(diffDiv);
+
+        // Section: Top 5 highest-evLoss hands
+        const topDiv = document.createElement('div');
+        topDiv.className = 'dash-section';
+        topDiv.innerHTML = '<h3>' + I18n.t('dash.top_losses') + '</h3>';
+        const topList = document.createElement('div');
+        topList.className = 'dash-top-list';
+        if (dash.topLosses.length === 0) {
+          topList.innerHTML = '<div class="log-empty">' + I18n.t('dash.no_decisions') + '</div>';
+        } else {
+          for (const t of dash.topLosses) {
+            const row = document.createElement('div');
+            row.className = 'dash-top-row';
+            row.innerHTML = '<span>#' + t.hand + ' ' + t.street + '</span>' +
+                            '<span>' + t.action + (t.amount ? ' ' + t.amount : '') + '</span>' +
+                            '<span>' + t.evLossBB.toFixed(2) + ' bb</span>' +
+                            '<span>best: ' + t.bestAction + '</span>';
+            if (t.handHistoryEntry) {
+              row.addEventListener('click', () => openReplayer(t.handHistoryEntry));
+              row.style.cursor = 'pointer';
+            }
+            topList.appendChild(row);
+          }
+        }
+        topDiv.appendChild(topList);
+        body.appendChild(topDiv);
+
+        // Section: Range deviations
+        const devDiv = document.createElement('div');
+        devDiv.className = 'dash-section';
+        devDiv.innerHTML = '<h3>' + I18n.t('dash.range_deviations') + '</h3>';
+        const devList = document.createElement('div');
+        devList.className = 'dash-dev-list';
+        if (dash.rangeDeviations.length === 0) {
+          devList.innerHTML = '<div class="log-empty">' + I18n.t('dash.no_deviations', { pp: T.RANGE_DEVIATION_PP }) + '</div>';
+        } else {
+          for (const d of dash.rangeDeviations) {
+            const row = document.createElement('div');
+            row.className = 'dash-dev-row';
+            row.textContent = d.message;
+            devList.appendChild(row);
+          }
+        }
+        devDiv.appendChild(devList);
+        body.appendChild(devDiv);
+
+        $('dashboard-modal').hidden = false;
+      }
+
+      function makeDashboardSection(title, contentEl) {
+        const div = document.createElement('div');
+        div.className = 'dash-section';
+        div.innerHTML = '<h3>' + title + '</h3>';
+        div.appendChild(contentEl);
+        return div;
+      }
+
+      function renderSparkline(values, unit) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'dash-sparkline');
+        svg.setAttribute('viewBox', '0 0 200 60');
+        svg.setAttribute('preserveAspectRatio', 'none');
+        if (values.length === 0) {
+          const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          text.setAttribute('x', '100');
+          text.setAttribute('y', '30');
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('fill', '#7a7060');
+          text.textContent = 'No data yet';
+          svg.appendChild(text);
+          return svg;
+        }
+        const max = Math.max(...values, 0.1);
+        const min = Math.min(...values, 0);
+        const range = Math.max(0.1, max - min);
+        let pathD = '';
+        for (let i = 0; i < values.length; i++) {
+          const x = (i / Math.max(1, values.length - 1)) * 200;
+          const y = 55 - ((values[i] - min) / range) * 50;
+          pathD += (i === 0 ? 'M' : 'L') + x + ',' + y + ' ';
+        }
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', pathD);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', '#d4a017');
+        path.setAttribute('stroke-width', '1.5');
+        svg.appendChild(path);
+        // Baseline
+        const baseline = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        baseline.setAttribute('x1', '0');
+        baseline.setAttribute('y1', '55');
+        baseline.setAttribute('x2', '200');
+        baseline.setAttribute('y2', '55');
+        baseline.setAttribute('stroke', '#3a3a3a');
+        baseline.setAttribute('stroke-width', '0.5');
+        svg.appendChild(baseline);
+        const label = document.createElement('div');
+        label.className = 'sparkline-label';
+        label.textContent = 'last: ' + values[values.length - 1].toFixed(1) + ' ' + unit + ' · max: ' + max.toFixed(1);
+        const wrap = document.createElement('div');
+        wrap.className = 'sparkline-wrap';
+        wrap.appendChild(svg);
+        wrap.appendChild(label);
+        return wrap;
+      }
+
+      // ============================================================
+      // Settings modal
+      // ============================================================
+      function openSettings() {
+        // Populate archetype pickers (translated labels; values stay canonical)
+        const pickers = $('archetype-pickers');
+        clearChildren(pickers);
+        for (let i = 0; i < settings.numAI; i++) {
+          const wrap = document.createElement('div');
+          wrap.className = 'archetype-picker';
+          wrap.innerHTML = '<label>' + I18n.t('settings.seat', { n: i + 1 }) + '</label>';
+          const sel = document.createElement('select');
+          sel.dataset.seat = i;
+          sel.innerHTML = '<option value="random">' + I18n.t('settings.random') + '</option>' +
+                          ['rock', 'tag', 'lag', 'fish', 'maniac'].map(a => '<option value="' + a + '">' + I18n.t('archetype.' + a) + '</option>').join('');
+          sel.value = settings.archetypes[i] || 'random';
+          wrap.appendChild(sel);
+          pickers.appendChild(wrap);
+        }
+        // Reflect current settings
+        $('ai-count-group').querySelectorAll('.toggle-btn').forEach(b => {
+          b.classList.toggle('active', parseInt(b.dataset.count, 10) === settings.numAI);
+        });
+        $('lang-group').querySelectorAll('.toggle-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.lang === I18n.getLang());
+        });
+        $('anim-speed-group').querySelectorAll('.toggle-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.speed === settings.animSpeed);
+        });
+        $('show-cards-group').querySelectorAll('.toggle-btn').forEach(b => {
+          b.classList.toggle('active', (b.dataset.show === 'on') === settings.showCards);
+        });
+        $('setting-chips').value = String(settings.startingChips);
+        $('setting-blinds').value = settings.startingBlinds;
+        // Game Feel: reflect persisted audio volumes + motion tier from feel.js.
+        if (window.TexasHoldemFeel) {
+          const fs = window.TexasHoldemFeel.getSettings();
+          $('setting-vol-action').value = String(fs.action);
+          $('setting-vol-state').value = String(fs.state);
+          $('setting-vol-ambient').value = String(fs.ambient);
+        }
+        $('settings-modal').hidden = false;
+      }
+
+      function applySettings() {
+        // Read archetype selections
+        const archetypes = [];
+        $('archetype-pickers').querySelectorAll('select').forEach(sel => {
+          archetypes.push(sel.value === 'random' ? null : sel.value);
+        });
+        settings.archetypes = archetypes;
+        settings.startingChips = parseInt($('setting-chips').value, 10);
+        settings.startingBlinds = $('setting-blinds').value;
+        saveSettings();
+        $('settings-modal').hidden = true;
+        startNewGame();
+      }
+
+      // ============================================================
+      // Event wiring
+      // ============================================================
+      function wireEvents() {
+        $('btn-deal').addEventListener('click', dealHand);
+        $('btn-fold').addEventListener('click', () => heroAction(G.ACTION.FOLD));
+        $('btn-call').addEventListener('click', () => {
+          const progress = G.getBettingProgress(state, 'hero');
+          if (progress.toCall === 0) heroAction(G.ACTION.CHECK);
+          else heroAction(G.ACTION.CALL);
+        });
+        $('btn-raise').addEventListener('click', () => {
+          const hero = state.players[0];
+          const totalBet = hero.currentBet + pendingRaiseAmount;
+          heroAction(G.ACTION.RAISE, totalBet);
+        });
+        $('btn-allin').addEventListener('click', () => heroAction(G.ACTION.ALL_IN));
+        $('raise-slider').addEventListener('input', (e) => {
+          pendingRaiseAmount = parseInt(e.target.value, 10);
+          const hero = state.players[0];
+          $('raise-amount').textContent = hero.currentBet + pendingRaiseAmount;
+          // Game Feel: continuous pitch + audible+visual snap at preset ticks.
+          const progress = G.getBettingProgress(state, 'hero');
+          const potAfterCall = progress.pot + progress.toCall;
+          const maxRaise = hero.chips;
+          const fraction = maxRaise > 0 ? pendingRaiseAmount / maxRaise : 0;
+          // Detect magnetic snap at 33/50/66/100/all-in fractions.
+          const presets = [
+            { name: '33',   target: Math.round(progress.toCall + 0.33 * potAfterCall) },
+            { name: '50',   target: Math.round(progress.toCall + 0.50 * potAfterCall) },
+            { name: '66',   target: Math.round(progress.toCall + 0.66 * potAfterCall) },
+            { name: '100',  target: Math.round(progress.toCall + 1.00 * potAfterCall) },
+            { name: 'allin', target: maxRaise }
+          ];
+          let snapped = null;
+          for (const p of presets) {
+            if (Math.abs(pendingRaiseAmount - p.target) <= Math.max(1, maxRaise * 0.02)) {
+              snapped = p.name;
+              break;
+            }
+          }
+          emit('tx:slider-drag', { fraction, snappedTo: snapped });
+        });
+        document.querySelectorAll('.quick-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const frac = parseFloat(btn.dataset.frac);
+            const progress = G.getBettingProgress(state, 'hero');
+            const potAfterCall = progress.pot + progress.toCall;
+            const target = Math.max(progress.minRaise, Math.round(progress.toCall + frac * potAfterCall));
+            const hero = state.players[0];
+            const maxRaise = hero.chips;
+            pendingRaiseAmount = Math.min(target, maxRaise);
+            $('raise-slider').value = pendingRaiseAmount;
+            $('raise-amount').textContent = hero.currentBet + pendingRaiseAmount;
+            // Game Feel: quick-btn press plays a slider tick (commit sound).
+            emit('tx:slider-drag', { fraction: maxRaise > 0 ? pendingRaiseAmount / maxRaise : 0, snappedTo: btn.textContent.trim() });
+            // Game Feel: chips-to-pot clink when a raise is committed via quick button.
+            emit('tx:chips-to-pot', { fromSeat: 'hero', amount: pendingRaiseAmount, bigBlind: G.currentBlinds(state).big });
+          });
+        });
+
+        // Top bar
+        $('btn-settings').addEventListener('click', openSettings);
+        $('btn-hud-toggle').addEventListener('click', () => {
+          hudVisible = !hudVisible;
+          render();
+        });
+        $('btn-log').addEventListener('click', () => {
+          $('log-drawer').hidden = !$('log-drawer').hidden;
+          if (!$('log-drawer').hidden) rebuildLogDrawer();
+        });
+        $('btn-close-log').addEventListener('click', () => $('log-drawer').hidden = true);
+        $('btn-history').addEventListener('click', () => {
+          $('history-drawer').hidden = !$('history-drawer').hidden;
+          if (!$('history-drawer').hidden) rebuildHistoryDrawer();
+        });
+        $('btn-close-history').addEventListener('click', () => $('history-drawer').hidden = true);
+        $('btn-dashboard').addEventListener('click', openDashboard);
+        $('btn-close-dashboard').addEventListener('click', () => $('dashboard-modal').hidden = true);
+        $('btn-close-dashboard-2').addEventListener('click', () => $('dashboard-modal').hidden = true);
+        $('btn-close-replayer').addEventListener('click', () => $('replayer-modal').hidden = true);
+        $('btn-replay-prev').addEventListener('click', () => {
+          if (replayerState && replayerState.step > 0) { replayerState.step--; renderReplayerStep(); }
+        });
+        $('btn-replay-next').addEventListener('click', () => {
+          if (replayerState && replayerState.step < replayerState.steps.length - 1) { replayerState.step++; renderReplayerStep(); }
+        });
+
+        // Settings
+        $('ai-count-group').querySelectorAll('.toggle-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            settings.numAI = parseInt(b.dataset.count, 10);
+            $('ai-count-group').querySelectorAll('.toggle-btn').forEach(x => x.classList.toggle('active', x === b));
+            // Re-render archetype pickers for new count
+            const pickers = $('archetype-pickers');
+            clearChildren(pickers);
+            for (let i = 0; i < settings.numAI; i++) {
+              const wrap = document.createElement('div');
+              wrap.className = 'archetype-picker';
+              wrap.innerHTML = '<label>' + I18n.t('settings.seat', { n: i + 1 }) + '</label>';
+              const sel = document.createElement('select');
+              sel.dataset.seat = i;
+              sel.innerHTML = '<option value="random">' + I18n.t('settings.random') + '</option>' +
+                              ['rock', 'tag', 'lag', 'fish', 'maniac'].map(a => '<option value="' + a + '">' + I18n.t('archetype.' + a) + '</option>').join('');
+              sel.value = (settings.archetypes[i] || 'random');
+              wrap.appendChild(sel);
+              pickers.appendChild(wrap);
+            }
+          });
+        });
+        $('anim-speed-group').querySelectorAll('.toggle-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            settings.animSpeed = b.dataset.speed;
+            $('anim-speed-group').querySelectorAll('.toggle-btn').forEach(x => x.classList.toggle('active', x === b));
+            saveSettings();
+            // Game Feel: apply motion tier via feel.js (Full / Reduced / Off).
+            if (window.TexasHoldemFeel) {
+              window.TexasHoldemFeel.setSettings({ motion: b.dataset.speed });
+            }
+          });
+        });
+        // Language toggle: applies immediately to all [data-i18n] elements
+        // and to dynamic strings on the next render. Persists to localStorage
+        // via I18n.setLang, so it survives reloads even if user clicks Cancel.
+        $('lang-group').querySelectorAll('.toggle-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            const lang = b.dataset.lang;
+            I18n.setLang(lang);
+            settings.lang = lang;
+            saveSettings();
+            $('lang-group').querySelectorAll('.toggle-btn').forEach(x => x.classList.toggle('active', x === b));
+            I18n.apply(document);
+            // Re-render dynamic content so all I18n.t() calls refresh.
+            if (state) render();
+            // Rebuild archetype picker labels in new language.
+            const pickers = $('archetype-pickers');
+            clearChildren(pickers);
+            for (let i = 0; i < settings.numAI; i++) {
+              const wrap = document.createElement('div');
+              wrap.className = 'archetype-picker';
+              wrap.innerHTML = '<label>' + I18n.t('settings.seat', { n: i + 1 }) + '</label>';
+              const sel = document.createElement('select');
+              sel.dataset.seat = i;
+              sel.innerHTML = '<option value="random">' + I18n.t('settings.random') + '</option>' +
+                              ['rock', 'tag', 'lag', 'fish', 'maniac'].map(a => '<option value="' + a + '">' + I18n.t('archetype.' + a) + '</option>').join('');
+              sel.value = (settings.archetypes[i] || 'random');
+              wrap.appendChild(sel);
+              pickers.appendChild(wrap);
+            }
+          });
+        });
+        // Game Feel: audio channel volume sliders (action / state / ambient).
+        ['action', 'state', 'ambient'].forEach(ch => {
+          const slider = $('setting-vol-' + ch);
+          if (!slider) return;
+          // Reflect persisted value on open.
+          slider.addEventListener('input', () => {
+            if (window.TexasHoldemFeel) {
+              const patch = {};
+              patch[ch] = parseFloat(slider.value);
+              window.TexasHoldemFeel.setSettings(patch);
+            }
+          });
+        });
+        // Confirm-all-in modal buttons.
+        $('btn-confirm-allin').addEventListener('click', () => {
+          $('confirm-allin-modal').hidden = true;
+          if (pendingAllInAction) {
+            const { action, amount } = pendingAllInAction;
+            heroAction(action, amount); // re-enters with pendingAllInAction set → bypasses confirm
+          }
+        });
+        $('btn-cancel-allin').addEventListener('click', () => {
+          $('confirm-allin-modal').hidden = true;
+          pendingAllInAction = null;
+        });
+        $('show-cards-group').querySelectorAll('.toggle-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            settings.showCards = (b.dataset.show === 'on');
+            $('show-cards-group').querySelectorAll('.toggle-btn').forEach(x => x.classList.toggle('active', x === b));
+            saveSettings();
+          });
+        });
+        $('btn-apply-settings').addEventListener('click', applySettings);
+        $('btn-cancel-settings').addEventListener('click', () => $('settings-modal').hidden = true);
+        $('btn-close-settings').addEventListener('click', () => $('settings-modal').hidden = true);
+
+        // Resume / Game over
+        $('btn-resume').addEventListener('click', () => {
+          $('resume-modal').hidden = true;
+          render();
+        });
+        $('btn-fresh').addEventListener('click', () => {
+          $('resume-modal').hidden = true;
+          startNewGame();
+        });
+        $('btn-play-again').addEventListener('click', () => {
+          $('game-over-modal').hidden = true;
+          startNewGame();
+        });
+
+        // Esc closes modals (and confirm-all-in cancels the raise).
+        document.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape') return;
+          ['settings-modal', 'resume-modal', 'game-over-modal', 'dashboard-modal', 'replayer-modal', 'confirm-allin-modal'].forEach(id => {
+            const el = $(id);
+            if (el && !el.hidden) el.hidden = true;
+          });
+          if (pendingAllInAction) pendingAllInAction = null;
+          const drawer = $('log-drawer');
+          if (drawer && !drawer.hidden) drawer.hidden = true;
+          const hist = $('history-drawer');
+          if (hist && !hist.hidden) hist.hidden = true;
+        });
+
+        // ---- Keyboard shortcuts (Section 2, "Keyboard shortcuts") ----
+        // Ignore when focus is inside a text/number input or a modal is open.
+        document.addEventListener('keydown', (e) => {
+          const t = e.target;
+          if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+          // Skip if any modal is open (except inline action confirm).
+          const anyModalOpen = ['settings-modal', 'resume-modal', 'game-over-modal', 'dashboard-modal', 'replayer-modal', 'confirm-allin-modal']
+            .some(id => { const el = $(id); return el && !el.hidden; });
+          if (anyModalOpen) return;
+          if (!state || state.waitingForPlayerId !== 'hero') return;
+          const progress = G.getBettingProgress(state, 'hero');
+          const key = e.key.toLowerCase();
+          if (key === 'f') {
+            e.preventDefault();
+            heroAction(G.ACTION.FOLD);
+          } else if (key === 'c') {
+            e.preventDefault();
+            heroAction(progress.toCall === 0 ? G.ACTION.CHECK : G.ACTION.CALL);
+          } else if (key === 'r') {
+            e.preventDefault();
+            $('raise-slider').focus();
+          } else if (key === 'enter') {
+            e.preventDefault();
+            const hero = state.players[0];
+            const totalBet = hero.currentBet + pendingRaiseAmount;
+            heroAction(G.ACTION.RAISE, totalBet);
+          } else if (['1', '2', '3', '4'].includes(key)) {
+            // 1/2/3/4 = the four preset sizes (⅓ / ½ / Pot / 1.25× Pot).
+            e.preventDefault();
+            const btns = document.querySelectorAll('.quick-btn');
+            const idx = parseInt(key, 10) - 1;
+            if (btns[idx]) btns[idx].click();
+          }
+        });
+      }
+
+      // ============================================================
+      // Bootstrap
+      // ============================================================
+      function init() {
+        wireEvents();
+        // Translate all static [data-i18n] text on first paint, using the
+        // persisted/navigator language. Without this the page shows English
+        // fallback text until the user manually opens Settings and toggles.
+        if (window.TexasHoldemI18n) I18n.apply(document);
+        // Game Feel: apply persisted motion tier on first paint.
+        if (window.TexasHoldemFeel) window.TexasHoldemFeel.initMotion();
+        const saved = loadState();
+        if (saved && saved.phase !== G.PHASE.GAME_OVER && saved.handCount > 0) {
+          state = saved;
+          $('resume-modal').hidden = false;
+          // Render in background
+          render();
+        } else {
+          startNewGame();
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
